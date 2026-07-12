@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criador de Músicas - Estilo FL Studio</title>
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        :root { --roxo: #6200ea; --rosa: #ff0080; --escuro: #121212; --claro: #f8f8f8; }
+        body { background: linear-gradient(135deg, #1a002b, #3a015c); color: white; min-height: 100vh; }
+        
+        header { background: rgba(0,0,0,0.4); padding: 1.5rem; text-align: center; border-bottom: 3px solid var(--rosa); }
+        h1 { font-size: 2rem; color: #ffccff; }
+        
+        .container { max-width: 1200px; margin: 1rem auto; padding: 0 1rem; display: grid; gap: 1.5rem; grid-template-columns: 1fr 1fr; }
+        @media(max-width: 800px) { .container { grid-template-columns: 1fr; } }
+        
+        .caixa { background: rgba(255,255,255,0.08); padding: 1.5rem; border-radius: 12px; border-left: 4px solid var(--rosa); }
+        h2 { color: #ff99ff; margin-bottom: 1rem; font-size: 1.3rem; }
+
+        button { 
+            background: var(--roxo); color: white; border: none; padding: 0.7rem 1.2rem; 
+            border-radius: 8px; margin: 0.3rem; cursor: pointer; font-weight: bold; transition: 0.2s;
+        }
+        button:hover { background: var(--rosa); transform: scale(1.05); }
+        button.ativo { background: var(--rosa); box-shadow: 0 0 10px var(--rosa); }
+
+        .grade-notas { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin: 1rem 0; }
+        .nota { background: #333; padding: 0.8rem; text-align: center; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .nota.ativa { background: var(--rosa); color: black; }
+        .nota:hover { background: #555; }
+
+        select, textarea { 
+            width: 100%; padding: 0.7rem; border-radius: 8px; border: none; 
+            margin: 0.5rem 0; font-size: 1rem; background: #222; color: white;
+        }
+        textarea { min-height: 120px; resize: vertical; }
+
+        .botoes-controle { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+        .modo-ritmo { margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎧 Estúdio Criador de Músicas</h1>
+    <p>Crie Funk, Ritmadinhas, Samba, ou qualquer melodia que você quiser!</p>
+</header>
+
+<div class="container">
+    <!-- COLUNA ESQUERDA -->
+    <div>
+        <!-- 🎹 Escolher Instrumento -->
+        <div class="caixa">
+            <h2>🎹 Escolha seu Instrumento</h2>
+            <select id="instrumento">
+                <option value="piano">Piano</option>
+                <option value="sintetizador">Sintetizador</option>
+                <option value="baixo">Baixo</option>
+                <option value="violao">Violão</option>
+                <option value="bateria">Bateria / Batida</option>
+                <option value="órgão">Órgão</option>
+                <option value="sino">Sino / Ritmadinha</option>
+            </select>
+
+            <h3 style="margin: 1rem 0">Ou escolha um estilo rápido:</h3>
+            <button onclick="estiloRapido('funk')">🥁 Ritmo Funk</button>
+            <button onclick="estiloRapido('brasileiro')">🇧🇷 Ritmo Brasileiro</button>
+            <button onclick="estiloRapido('trap')">💣 Trap</button>
+            <button onclick="estiloRapido('sertanejo')">🎸 Sertanejo</button>
+        </div>
+
+        <!-- 🎤 Botão Mudar Voz -->
+        <div class="caixa">
+            <h2>🎤 Voz e Áudio</h2>
+            <p>Grave ou altere o jeito que a voz soa:</p>
+            <select id="tipoVoz">
+                <option value="normal">Voz Normal</option>
+                <option value="grave">Voz Grossa / Grave</option>
+                <option value="aguda">Voz Fina / Infantil</option>
+                <option value="robotica">Voz Robô</option>
+                <option value="eco">Com Eco / Repetição</option>
+                <option value="lenta">Voz Lenta (Estilo Slowed)</option>
+                <option value="rapida">Voz Rápida</option>
+            </select>
+            <br>
+            <button onclick="iniciarGravacao()">🎙️ Gravar Voz</button>
+            <button onclick="pararGravacao()">⏹️ Parar Gravação</button>
+            <audio id="playerGravacao" controls style="margin-top: 10px; width:100%">
+        </div>
+
+        <!-- 📝 Bloco de Notas -->
+        <div class="caixa">
+            <h2>📝 Bloco de Notas / Letra da Música</h2>
+            <textarea id="blocoNotas" placeholder="Escreva aqui a letra, ideias, acordes ou anotações...&#10;&#10;Exemplo:&#10;Intro: Bumbo + Surdo&#10;Refrão: Dó - Ré - Mi..."></textarea>
+            <button onclick="salvarNotas()">💾 Salvar Anotações</button>
+            <button onclick="carregarNotas()">📂 Carregar Salvas</button>
+        </div>
+    </div>
+
+    <!-- COLUNA DIREITA -->
+    <div>
+        <!-- 🎼 Montar Melodia -->
+        <div class="caixa">
+            <h2>🎼 Monte Sua Melodia</h2>
+            <p>Clique nas notas para adicionar à melodia:</p>
+            
+            <div class="grade-notas" id="gradeNotas">
+                <div class="nota" onclick="tocarNota('C4', this)">Dó</div>
+                <div class="nota" onclick="tocarNota('D4', this)">Ré</div>
+                <div class="nota" onclick="tocarNota('E4', this)">Mi
